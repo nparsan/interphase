@@ -1,0 +1,257 @@
+import AppKit
+import InterphaseCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+@main
+enum InterphaseApp {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = InterphaseDelegate()
+        app.setActivationPolicy(.accessory)
+        app.delegate = delegate
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+@MainActor
+final class InterphaseDelegate: NSObject, NSApplicationDelegate {
+    private let state = InterphaseState()
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var timerPanel: TimerPanel?
+    private var activityWindow: NSWindow?
+    private var settingsWindow: NSWindow?
+    private var isTransferringHistory = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(statusItemPressed)
+            button.sendAction(on: .leftMouseUp)
+            timerPanel = TimerPanel(statusButton: button) { placement in
+                TimerView(
+                    state: state,
+                    placement: placement,
+                    showActivity: { [weak self] in self?.showActivity() },
+                    showSettings: { [weak self] in self?.showSettings() },
+                    dock: { [weak self] in self?.timerPanel?.dock() },
+                    hide: { [weak self] in self?.timerPanel?.orderOut(nil) },
+                    quit: { NSApp.terminate(nil) }
+                )
+            }
+        }
+
+        state.onStatusChange = { [weak self] in self?.updateStatusItem() }
+        state.onGoalReached = { [weak self] in self?.showGoalOnActiveWindow() }
+        updateStatusItem()
+        state.startTicker()
+        InterphaseShortcuts.install(
+            toggle: { [weak self] in self?.state.toggle() },
+            showTimer: { [weak self] in self?.showTimer() },
+            showActivity: { [weak self] in self?.showActivity() }
+        )
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showTimer()
+        return true
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        showGoalOnActiveWindow()
+    }
+
+    @objc private func statusItemPressed(_ sender: NSStatusBarButton) {
+        guard let timerPanel else { return }
+        let shouldDismiss = timerPanel.isDocked && timerPanel.isVisible
+        // Present after AppKit finishes dispatching the status bar button's click.
+        DispatchQueue.main.async { [weak self] in
+            if shouldDismiss {
+                self?.timerPanel?.dismissIfDocked()
+            } else {
+                self?.showTimer()
+            }
+        }
+    }
+
+    private func showTimer() {
+        timerPanel?.show()
+        if timerPanel?.isVisible == true { state.presentGoalCelebration(on: .timer) }
+    }
+
+    private func showGoalOnActiveWindow() {
+        if timerPanel?.isKeyWindow == true {
+            state.presentGoalCelebration(on: .timer)
+        } else if NSApp.isActive && activityWindow?.isKeyWindow == true {
+            state.presentGoalCelebration(on: .activity)
+        }
+    }
+
+    private func updateStatusItem() {
+        guard let button = statusItem.button else { return }
+        let active = state.engine.status != .ready
+        let symbol = state.engine.status == .paused ? "pause.circle" : "timer"
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        image?.isTemplate = true
+        button.image = image
+        button.imagePosition = .imageLeading
+        if active && state.showCountdown {
+            button.attributedTitle = NSAttributedString(string: state.timeText, attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+            ])
+        } else {
+            button.title = ""
+        }
+        let description = active ? "\(state.engine.phase.title), \(state.timeText)" : "Interphase"
+        button.toolTip = description
+        button.setAccessibilityLabel(description)
+    }
+
+    private func showActivity() {
+        timerPanel?.dismissIfDocked()
+        if activityWindow == nil {
+            activityWindow = makeWindow(
+                title: "Activity",
+                size: NSSize(width: 880, height: 510),
+                minimum: NSSize(width: 680, height: 470),
+                content: ActivityWindow(
+                    state: state,
+                    importCSV: { [weak self] in self?.importHistory() },
+                    exportCSV: { [weak self] in self?.exportHistory() }
+                )
+            )
+            activityWindow?.titleVisibility = .hidden
+        }
+        bringForward(activityWindow)
+        if activityWindow?.isVisible == true { state.presentGoalCelebration(on: .activity) }
+    }
+
+    private func importHistory() {
+        guard let window = activityWindow, !isTransferringHistory else { return }
+        isTransferringHistory = true
+        let panel = NSOpenPanel()
+        panel.title = "Import Focus History"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.beginSheetModal(for: window) { [weak self, weak window] response in
+            guard let self else { return }
+            guard response == .OK, let window, let url = panel.url else {
+                isTransferringHistory = false
+                return
+            }
+            Task {
+                defer { isTransferringHistory = false }
+                do {
+                    let imported = try await Task.detached(priority: .userInitiated) {
+                        try FocusHistoryCSV.read(from: url)
+                    }.value
+                    let count = try state.importHistory(imported)
+                    let message = switch count {
+                    case 0: "No new sessions"
+                    case 1: "Imported 1 session"
+                    default: "Imported \(count) sessions"
+                    }
+                    if window.isVisible { showHistoryAlert(message, in: window) }
+                } catch {
+                    if window.isVisible {
+                        showHistoryAlert("Couldn’t import CSV", detail: error.localizedDescription, in: window)
+                    }
+                }
+            }
+        }
+    }
+
+    private func exportHistory() {
+        guard let window = activityWindow, !isTransferringHistory else { return }
+        isTransferringHistory = true
+        let panel = NSSavePanel()
+        panel.title = "Export Focus History"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.nameFieldStringValue = "Interphase History.csv"
+        panel.beginSheetModal(for: window) { [weak self, weak window] response in
+            guard let self else { return }
+            guard response == .OK, let window, let url = panel.url else {
+                isTransferringHistory = false
+                return
+            }
+            let history = state.engine.history
+            Task {
+                defer { isTransferringHistory = false }
+                do {
+                    try await Task.detached(priority: .userInitiated) {
+                        try FocusHistoryCSV.write(history, to: url)
+                    }.value
+                } catch {
+                    if window.isVisible {
+                        showHistoryAlert("Couldn’t export CSV", detail: error.localizedDescription, in: window)
+                    }
+                }
+            }
+        }
+    }
+
+    private func showHistoryAlert(_ message: String, detail: String = "", in window: NSWindow) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.informativeText = detail
+        alert.beginSheetModal(for: window)
+    }
+
+    private func showSettings() {
+        timerPanel?.dismissIfDocked()
+        if settingsWindow == nil {
+            settingsWindow = makeWindow(
+                title: "Interphase Settings",
+                size: NSSize(width: 460, height: 355),
+                minimum: nil,
+                content: SettingsView(state: state)
+            )
+        }
+        bringForward(settingsWindow)
+    }
+
+    private func makeWindow<Content: View>(
+        title: String, size: NSSize, minimum: NSSize?, content: Content
+    ) -> NSWindow {
+        var style: NSWindow.StyleMask = [.titled, .closable]
+        if minimum != nil { style.formUnion([.miniaturizable, .resizable]) }
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size), styleMask: style,
+            backing: .buffered, defer: false
+        )
+        window.title = title
+        window.isReleasedWhenClosed = false
+        let controller = NSHostingController(rootView: content)
+        controller.sizingOptions = []
+        window.contentViewController = controller
+        window.setContentSize(size)
+        if let minimum { window.contentMinSize = minimum }
+        window.center()
+        return window
+    }
+
+    private func bringForward(_ window: NSWindow?) {
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+private struct ActivityWindow: View {
+    let state: InterphaseState
+    let importCSV: () -> Void
+    let exportCSV: () -> Void
+
+    var body: some View {
+        DashboardView(
+            sessions: state.engine.history,
+            dailyGoalSessions: state.dailyGoalSessions,
+            importCSV: importCSV,
+            exportCSV: exportCSV,
+            removeSessions: state.removeFocusSessions
+        )
+        .overlay {
+            GoalConfetti(celebration: state.goalCelebration?.surface == .activity ? state.goalCelebration : nil)
+        }
+    }
+}
