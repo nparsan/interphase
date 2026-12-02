@@ -254,6 +254,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         )
         window.title = title
         window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.moveToActiveSpace)
         let controller = NSHostingController(rootView: content)
         controller.sizingOptions = []
         window.contentViewController = controller
@@ -264,8 +265,11 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func bringForward(_ window: NSWindow?) {
+        guard let window else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        // Select the requested window before activation can restore a window in another Space.
+        window.makeKeyAndOrderFront(nil)
         NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
     }
 }
 

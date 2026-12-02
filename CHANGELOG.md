@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Open Settings and Activity on the current macOS Space.
+
 ## 0.1.5
 
 - Show a brief visual cue at timer transitions while keeping the current app focused.
