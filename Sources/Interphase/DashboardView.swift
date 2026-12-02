@@ -302,6 +302,8 @@ struct DashboardView: View {
 
     private func dayDetail(history: ActivityHistory, week: [ActivityDay], selection: Date) -> some View {
         let totals = history.totals(on: selection)
+        let showsGoal = selection == history.today && dailyGoalSessions > 0
+        let target = "\(dailyGoalSessions.formatted()) \(dailyGoalSessions == 1 ? "session" : "sessions")"
         return HStack(alignment: .bottom, spacing: 30) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(selection.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
@@ -311,10 +313,11 @@ struct DashboardView: View {
                     duration(totals, size: 31)
                         .accessibilityLabel("Focus time")
                         .accessibilityValue(totals.accessibleTime)
-                    Text(selection == history.today ? "\(totals.sessions) / \(dailyGoalSessions) sessions" : totals.sessionLabel)
+                    Text(showsGoal ? "\(totals.sessions.formatted()) / \(target)" : totals.sessionLabel)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                    if selection == history.today, totals.sessions >= dailyGoalSessions {
+                        .accessibilityLabel(showsGoal ? "\(totals.sessions.formatted()) of \(target)" : totals.sessionLabel)
+                    if showsGoal, totals.sessions >= dailyGoalSessions {
                         Image(systemName: "checkmark.circle")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)

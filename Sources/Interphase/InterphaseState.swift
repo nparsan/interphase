@@ -23,11 +23,14 @@ struct GoalCelebration: Equatable {
 @MainActor
 @Observable
 final class InterphaseState {
+    static let dailyGoalRange = 0...24
+
     private enum Key {
         static let timer = "timer.v1"
         static let focusChime = "focusChime"
         static let breakChime = "breakChime"
         static let showCountdown = "showCountdown"
+        static let timerGlassClarity = "timerGlassClarity"
         static let dailyGoal = "dailyGoalSessions"
         static let goalConfetti = "goalConfetti"
         static let lastGoalCelebration = "lastGoalCelebration"
@@ -41,10 +44,17 @@ final class InterphaseState {
     private var pendingGoalDate: Date?
     var onStatusChange: (() -> Void)?
     var onGoalReached: (() -> Void)?
+    var onPhaseCompleted: (() -> Void)?
+    var onIntervalStarted: (() -> Void)?
+    var onGlassClarityChange: ((Double) -> Void)?
     private(set) var goalCelebration: GoalCelebration?
 
     var dailyGoalSessions: Int {
-        didSet { defaults.set(dailyGoalSessions, forKey: Key.dailyGoal) }
+        didSet {
+            defaults.set(dailyGoalSessions, forKey: Key.dailyGoal)
+            pendingGoalDate = nil
+            goalCelebration = nil
+        }
     }
 
     var goalConfetti: Bool {
@@ -72,6 +82,13 @@ final class InterphaseState {
         }
     }
 
+    var timerGlassClarity: Double {
+        didSet {
+            defaults.set(timerGlassClarity, forKey: Key.timerGlassClarity)
+            onGlassClarityChange?(timerGlassClarity)
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         engine = defaults.data(forKey: Key.timer)
@@ -79,7 +96,10 @@ final class InterphaseState {
         focusChime = defaults.string(forKey: Key.focusChime).flatMap(Chime.init(rawValue:)) ?? .glass
         breakChime = defaults.string(forKey: Key.breakChime).flatMap(Chime.init(rawValue:)) ?? .pop
         showCountdown = defaults.object(forKey: Key.showCountdown) as? Bool ?? true
-        dailyGoalSessions = min(max(defaults.object(forKey: Key.dailyGoal) as? Int ?? 4, 1), 24)
+        let clarity = defaults.object(forKey: Key.timerGlassClarity) as? Double ?? 1
+        timerGlassClarity = clarity.isFinite ? min(max(clarity, 0), 1) : 1
+        dailyGoalSessions = min(max(defaults.integer(forKey: Key.dailyGoal), Self.dailyGoalRange.lowerBound),
+                                Self.dailyGoalRange.upperBound)
         goalConfetti = defaults.object(forKey: Key.goalConfetti) as? Bool ?? true
         if engine.refresh(at: now, allowAutoStart: false) != nil { persist() }
     }
@@ -99,7 +119,11 @@ final class InterphaseState {
         ticker = timer
     }
 
-    func toggle() { apply { $0.toggle(at: $1) } }
+    func toggle() {
+        let wasReady = engine.status == .ready
+        apply { $0.toggle(at: $1) }
+        if wasReady && engine.status == .running { onIntervalStarted?() }
+    }
     func reset() { apply { $0.reset(at: $1) } }
     func skip() { apply { $0.skip(at: $1) } }
     func select(_ phase: TimerPhase) { apply { $0.select(phase, at: $1) } }
@@ -164,10 +188,11 @@ final class InterphaseState {
         if let completed { play(completed == .focus ? focusChime : breakChime) }
         if completed == .focus { checkDailyGoal(at: current) }
         onStatusChange?()
+        if completed != nil { onPhaseCompleted?() }
     }
 
     private func checkDailyGoal(at current: Date) {
-        guard goalConfetti else { return }
+        guard dailyGoalSessions > 0, goalConfetti else { return }
         let lastCelebration = defaults.object(forKey: Key.lastGoalCelebration) as? Date
         guard engine.reachedDailyGoal(dailyGoalSessions, at: current, lastCelebration: lastCelebration) else { return }
         defaults.set(current, forKey: Key.lastGoalCelebration)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Show a brief visual cue at timer transitions while keeping the current app focused.
+- Keep break cues near the menu bar and restore a detached timer’s place after an alert.
+- Add an optional daily goal with progress marks for up to 24 sessions.
+- Let you type focus and break durations and adjust the timer’s glass clarity in Settings.
+
 ## 0.1.4
 
 - Show chromosomes aligning and separating in the menu bar as the timer progresses.

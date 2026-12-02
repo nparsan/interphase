@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="58" viewBox="0 0 480 58" role="img" aria-labelledby="title desc">
+  <title id="title">Interphase menu bar countdown</title>
+  <desc id="desc">At 25 minutes the three chromosome pairs line up. At 12 minutes and 30 seconds the copies are separating. With a second left the two groups are farthest apart.</desc>
+  <rect x=".5" y=".5" width="479" height="57" rx="13" fill="#29292b" stroke="#4a4a4d"/>
+  <path d="M160 16v26 M320 16v26" stroke="#505053"/>
+  <g transform="translate(0 0)">
+    <g transform="translate(19 11) scale(2)" fill="none" stroke="#f5f5f7" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.1" d="M 7.65 2.02 C 7.73 2.524 8.59 3.13 8.82 3.7 C 8.59 4.28 7.303 4.722 7.493 5.12 M 9.99 2.02 C 9.91 2.524 9.05 3.13 8.82 3.7 C 9.05 4.28 10.337 4.722 10.147 5.12"/>
+      <path stroke-width="1.22" d="M 8.01 7.4 C 8.09 7.874 8.95 8.41 9.18 8.98 C 8.95 9.56 7.663 10.204 7.853 10.68 M 10.35 7.4 C 10.27 7.874 9.41 8.41 9.18 8.98 C 9.41 9.56 10.697 10.204 10.507 10.68"/>
+      <path stroke-width="1.1" d="M 7.77 12.82 C 7.85 13.279 8.71 13.78 8.94 14.35 C 8.71 14.93 7.423 15.322 7.613 15.7 M 10.11 12.82 C 10.03 13.279 9.17 13.78 8.94 14.35 C 9.17 14.93 10.457 15.322 10.267 15.7"/>
+    </g>
+    <text x="61" y="37" fill="#f5f5f7" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="500" style="font-variant-numeric:tabular-nums">25:00</text>
+  </g>
+  <g transform="translate(160 0)">
+    <g transform="translate(19 11) scale(2)" fill="none" stroke="#f5f5f7" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.1" d="M 6.731 2.02 C 6.811 2.524 4.948 3.13 5.178 3.7 C 4.948 4.28 5.894 4.722 6.084 5.12 M 10.909 2.02 C 10.829 2.524 12.692 3.13 12.462 3.7 C 12.692 4.28 11.746 4.722 11.556 5.12"/>
+      <path stroke-width="1.22" d="M 7.091 7.4 C 7.171 7.874 5.308 8.41 5.538 8.98 C 5.308 9.56 6.254 10.204 6.444 10.68 M 11.269 7.4 C 11.189 7.874 13.052 8.41 12.822 8.98 C 13.052 9.56 12.106 10.204 11.916 10.68"/>
+      <path stroke-width="1.1" d="M 6.851 12.82 C 6.931 13.279 5.068 13.78 5.298 14.35 C 5.068 14.93 6.014 15.322 6.204 15.7 M 11.029 12.82 C 10.949 13.279 12.812 13.78 12.582 14.35 C 12.812 14.93 11.866 15.322 11.676 15.7"/>
+    </g>
+    <text x="61" y="37" fill="#f5f5f7" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="500" style="font-variant-numeric:tabular-nums">12:30</text>
+  </g>
+  <g transform="translate(320 0)">
+    <g transform="translate(19 11) scale(2)" fill="none" stroke="#f5f5f7" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.1" d="M 6.35 2.02 C 6.43 2.524 3.442 3.13 3.672 3.7 C 3.442 4.28 5.311 4.722 5.501 5.12 M 11.29 2.02 C 11.21 2.524 14.198 3.13 13.968 3.7 C 14.198 4.28 12.329 4.722 12.139 5.12"/>
+      <path stroke-width="1.22" d="M 6.71 7.4 C 6.79 7.874 3.802 8.41 4.032 8.98 C 3.802 9.56 5.671 10.204 5.861 10.68 M 11.65 7.4 C 11.57 7.874 14.558 8.41 14.328 8.98 C 14.558 9.56 12.689 10.204 12.499 10.68"/>
+      <path stroke-width="1.1" d="M 6.47 12.82 C 6.55 13.279 3.562 13.78 3.792 14.35 C 3.562 14.93 5.431 15.322 5.621 15.7 M 11.41 12.82 C 11.33 13.279 14.318 13.78 14.088 14.35 C 14.318 14.93 12.449 15.322 12.259 15.7"/>
+    </g>
+    <text x="61" y="37" fill="#f5f5f7" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="500" style="font-variant-numeric:tabular-nums">00:01</text>
+  </g>
+</svg>

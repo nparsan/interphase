@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/app-icon.png" width="88" alt="Interphase app icon showing chromatids separating during anaphase">
+  <img src="docs/screenshots/app-icon.png" width="88" alt="Interphase app icon with two groups of three curved chromosomes">
 </p>
 
 <h1 align="center">Interphase</h1>
@@ -16,22 +16,24 @@
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT License"></a>
 </p>
 
-Interphase takes its name from the cell cycle. The app icon depicts anaphase, and the chromosomes in the menu bar line up and pull apart as your timer runs.
+Interphase is when a cell grows and copies its DNA. The app icon shows a later step in cell division, when matching chromosome copies move apart. In the menu bar, the wider the gap, the closer you are to the end of an interval.
 
-Focus history stays on this Mac.
+<p align="center">
+  <img src="docs/screenshots/menu-bar-progress.svg" width="480" alt="Three enlarged views of the menu bar icon. The chromosomes start together at 25:00, separate at 12:30, and reach opposite sides by 00:01.">
+</p>
 
-- **Timer** — 25-minute focus sessions and 5- or 15-minute breaks by default. Change durations, sounds, and global shortcuts in Settings.
+- **Timer** — 25-minute focus sessions and 5- or 15-minute breaks by default. A brief visual cue marks each transition. Adjust durations, glass clarity, sounds, and shortcuts in Settings.
 - **Menu bar** — click the icon to open the timer. Drag the grip to detach it, then drop it near the icon to dock it again.
-- **Activity** — track a daily goal, see a year of focus time, correct a day’s sessions, and import or export CSV.
+- **Activity** — track a daily goal, see a year of focus time, correct a day’s sessions, and import or export CSV. Focus history stays on this Mac.
 
 Set your daily target and turn goal confetti on or off under **Settings → Beta**.
 
 <p>
-  <img src="docs/screenshots/timer.png" width="330" alt="Interphase’s frameless menu bar timer at 25 minutes">
-  <img src="docs/screenshots/settings.png" width="414" alt="Interphase settings with Timer, Sound, Keys, and Beta tabs">
+  <img src="docs/screenshots/timer.png" width="330" alt="Interphase’s frameless timer with a segmented countdown and playback controls">
+  <img src="docs/screenshots/settings.png" width="414" alt="Timer settings with editable focus and break durations and a glass clarity slider">
 </p>
 
-<img src="docs/screenshots/activity.png" width="750" alt="Interphase Activity with a populated calendar, weekly totals, and a completed daily goal">
+<img src="docs/screenshots/activity.png" width="750" alt="Activity showing the calendar of focus sessions and totals for the selected day">
 
 ## Run locally
 
@@ -42,7 +44,7 @@ Requires Apple Silicon and macOS 26 or later. Building from source requires Xcod
 ./script/build_and_run.sh --test
 ```
 
-The build creates `dist/Interphase.app`. Open it and look for the timer icon in the menu bar.
+The build creates `dist/Interphase.app`. Open it and click the chromosome icon in the menu bar.
 
 [Changelog](CHANGELOG.md) · [Release packaging](RELEASING.md) · [GitHub releases](https://github.com/nparsan/interphase/releases)
 
