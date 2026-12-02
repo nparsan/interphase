@@ -65,7 +65,6 @@ final class TimerPanel: NSPanel {
 
     private weak var statusButton: NSStatusBarButton?
     private let glassView: NSGlassEffectView
-    private let passiveBackdrop: NSVisualEffectView
     private let placement = TimerPanelPlacement()
     private var lastMenuBarAnchor: MenuBarAnchor?
     private var pendingDockedDismissal: DispatchWorkItem?
@@ -79,9 +78,7 @@ final class TimerPanel: NSPanel {
     init(statusButton: NSStatusBarButton, glassClarity: Double, content: (TimerPanelPlacement) -> TimerView) {
         self.statusButton = statusButton
         let size = NSSize(width: 314, height: 242)
-        let bounds = NSRect(origin: .zero, size: size)
-        glassView = NSGlassEffectView(frame: bounds)
-        passiveBackdrop = NSVisualEffectView(frame: bounds)
+        glassView = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
         super.init(
             contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false
@@ -100,20 +97,7 @@ final class TimerPanel: NSPanel {
         glassView.cornerRadius = 24
         glassView.contentView = NSHostingView(rootView: content(placement).environment(\.appearsActive, true))
 
-        passiveBackdrop.material = .popover
-        passiveBackdrop.blendingMode = .behindWindow
-        passiveBackdrop.state = .active
-        passiveBackdrop.maskImage = NSImage(size: size, flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 24, yRadius: 24).fill()
-            return true
-        }
-        passiveBackdrop.isHidden = true
-
-        let surface = NSView(frame: bounds)
-        surface.addSubview(passiveBackdrop)
-        surface.addSubview(glassView)
-        contentView = surface
+        contentView = glassView
         setContentSize(size)
     }
 
@@ -139,7 +123,7 @@ final class TimerPanel: NSPanel {
 
     func show() {
         cancelPendingDockedDismissal()
-        makeCueInteractive()
+        if isShowingPassivePhaseCue { cuePresentation = .interactive }
         positionForPresentation()
         makeKeyAndOrderFront(nil)
     }
@@ -162,9 +146,6 @@ final class TimerPanel: NSPanel {
             }
         }
         placement.phaseCue = cue
-        // The native glass compositor treats non-key windows differently. Keep a live
-        // desktop material behind it during an alert without activating the timer.
-        passiveBackdrop.isHidden = cuePresentation == .interactive
         applyWindowBehavior()
         if !isKeyWindow { orderFrontRegardless() }
 
@@ -201,15 +182,7 @@ final class TimerPanel: NSPanel {
         cueUsesAllSpaces = false
         previousWindowNeighbors = nil
         placement.phaseCue = nil
-        passiveBackdrop.isHidden = true
         applyWindowBehavior()
-    }
-
-    private func makeCueInteractive() {
-        if cuePresentation != nil {
-            cuePresentation = .interactive
-            passiveBackdrop.isHidden = true
-        }
     }
 
     private func positionForPresentation(preferSavedAnchor: Bool = false) {
@@ -248,9 +221,8 @@ final class TimerPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { orderOut(sender) }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .leftMouseDown || event.type == .rightMouseDown,
-           cuePresentation != nil, cuePresentation != .interactive {
-            makeCueInteractive()
+        if event.type == .leftMouseDown || event.type == .rightMouseDown, isShowingPassivePhaseCue {
+            cuePresentation = .interactive
             makeKey()
         }
         if event.type == .keyDown,
