@@ -89,11 +89,9 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
 
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
-        let active = state.engine.status != .ready
-        let symbol = state.engine.status == .paused ? "pause.circle" : "timer"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        image?.isTemplate = true
-        button.image = image
+        let status = state.engine.status
+        let active = status != .ready
+        button.image = StatusItemIcon.image(progress: state.engine.progress(at: state.now))
         button.imagePosition = .imageLeading
         if active && state.showCountdown {
             button.attributedTitle = NSAttributedString(string: state.timeText, attributes: [
@@ -102,7 +100,12 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         } else {
             button.title = ""
         }
-        let description = active ? "\(state.engine.phase.title), \(state.timeText)" : "Interphase"
+        let description: String
+        switch status {
+        case .ready: description = "Interphase"
+        case .running: description = "\(state.engine.phase.title), \(state.timeText)"
+        case .paused: description = "Paused, \(state.engine.phase.title), \(state.timeText)"
+        }
         button.toolTip = description
         button.setAccessibilityLabel(description)
     }
