@@ -28,7 +28,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             button.action = #selector(statusItemPressed)
             button.sendAction(on: .leftMouseUp)
-            timerPanel = TimerPanel(statusButton: button) { placement in
+            timerPanel = TimerPanel(statusButton: button, glassClarity: state.timerGlassClarity) { placement in
                 TimerView(
                     state: state,
                     placement: placement,
@@ -36,13 +36,21 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
                     showSettings: { [weak self] in self?.showSettings() },
                     dock: { [weak self] in self?.timerPanel?.dock() },
                     hide: { [weak self] in self?.timerPanel?.orderOut(nil) },
-                    quit: { NSApp.terminate(nil) }
+                    quit: { NSApp.terminate(nil) },
+                    previewBreakCue: { [weak self] in self?.previewBreakCue(isRunning: $0) }
                 )
             }
         }
 
         state.onStatusChange = { [weak self] in self?.updateStatusItem() }
+        state.onGlassClarityChange = { [weak self] in self?.timerPanel?.setGlassClarity($0) }
         state.onGoalReached = { [weak self] in self?.showGoalOnActiveWindow() }
+        state.onPhaseCompleted = { [weak self] in self?.showPhaseCue() }
+        state.onIntervalStarted = { [weak self] in
+            guard let self, let timerPanel,
+                  timerPanel.isShowingPassivePhaseCue || !timerPanel.isVisible || !timerPanel.occlusionState.contains(.visible) else { return }
+            showPhaseCue()
+        }
         updateStatusItem()
         state.startTicker()
         InterphaseShortcuts.install(
@@ -63,7 +71,8 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func statusItemPressed(_ sender: NSStatusBarButton) {
         guard let timerPanel else { return }
-        let shouldDismiss = timerPanel.isDocked && timerPanel.isVisible
+        timerPanel.rememberMenuBarAnchor()
+        let shouldDismiss = timerPanel.isDocked && timerPanel.isVisible && !timerPanel.isShowingPassivePhaseCue
         // Present after AppKit finishes dispatching the status bar button's click.
         DispatchQueue.main.async { [weak self] in
             if shouldDismiss {
@@ -79,6 +88,22 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         if timerPanel?.isVisible == true { state.presentGoalCelebration(on: .timer) }
     }
 
+    private func showPhaseCue() {
+        timerPanel?.showPhaseCue(.init(phase: state.engine.phase, isRunning: state.engine.status == .running))
+        if timerPanel?.isVisible == true { state.presentGoalCelebration(on: .timer) }
+    }
+
+    private func previewBreakCue(isRunning: Bool) {
+        #if DEBUG
+        let seconds = state.engine.settings.shortBreakMinutes * 60 - (isRunning ? 1 : 0)
+        timerPanel?.showPhaseCue(.init(
+            phase: .shortBreak,
+            isRunning: isRunning,
+            previewTime: String(format: "%02d:%02d", seconds / 60, seconds % 60)
+        ))
+        #endif
+    }
+
     private func showGoalOnActiveWindow() {
         if timerPanel?.isKeyWindow == true {
             state.presentGoalCelebration(on: .timer)
@@ -89,6 +114,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
 
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
+        timerPanel?.rememberMenuBarAnchor()
         let status = state.engine.status
         let active = status != .ready
         button.image = StatusItemIcon.image(progress: state.engine.progress(at: state.now))
@@ -211,7 +237,10 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
                 content: SettingsView(state: state)
             )
         }
+        guard let settingsWindow else { return }
+        let wasHidden = !settingsWindow.isVisible
         bringForward(settingsWindow)
+        if wasHidden { settingsWindow.makeFirstResponder(nil) }
     }
 
     private func makeWindow<Content: View>(

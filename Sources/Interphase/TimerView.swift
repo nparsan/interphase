@@ -9,6 +9,7 @@ struct TimerView: View {
     let dock: () -> Void
     let hide: () -> Void
     let quit: () -> Void
+    let previewBreakCue: (Bool) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,9 +21,20 @@ struct TimerView: View {
     private var status: TimerStatus { state.engine.status }
     private var phase: TimerPhase { state.engine.phase }
     private var dark: Bool { colorScheme == .dark }
+    private var phaseCue: TimerPhaseCue? {
+        guard let cue = placement.phaseCue else { return nil }
+        if cue.previewTime != nil { return cue }
+        return cue.phase == phase && status == (cue.isRunning ? .running : .ready) ? cue : nil
+    }
+
+    private var previewCue: TimerPhaseCue? {
+        guard let cue = placement.phaseCue, cue.previewTime != nil else { return nil }
+        return cue
+    }
+    private var displayedPhase: TimerPhase { previewCue?.phase ?? phase }
 
     private var phaseSymbol: String {
-        switch phase {
+        switch displayedPhase {
         case .focus: "scope"
         case .shortBreak: "cup.and.saucer"
         case .longBreak: "leaf"
@@ -61,7 +73,7 @@ struct TimerView: View {
                             Text(choice.title)
                         }
                     }
-                    .disabled(status != .ready)
+                    .disabled(status != .ready || previewCue != nil)
                 }
             } label: {
                 Image(systemName: phaseSymbol)
@@ -73,8 +85,8 @@ struct TimerView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .frame(width: 57, alignment: .leading)
-            .help("\(phase.title) · Change phase")
-            .accessibilityLabel("Timer phase, \(phase.title)")
+            .help("\(displayedPhase.title) · Change phase")
+            .accessibilityLabel("Timer phase, \(displayedPhase.title)")
 
             Capsule()
                 .fill(.primary.opacity(0.25))
@@ -94,6 +106,13 @@ struct TimerView: View {
                     Button("Dock to Menu Bar", action: dock)
                     Button("Hide Timer", action: hide)
                         .keyboardShortcut("w", modifiers: [.command])
+                    #if DEBUG
+                    Divider()
+                    Menu("Preview Phase Cue") {
+                        Button("Break Ready") { previewBreakCue(false) }
+                        Button("Break Started") { previewBreakCue(true) }
+                    }
+                    #endif
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 12, weight: .medium))
@@ -134,10 +153,21 @@ struct TimerView: View {
     }
 
     private var timePane: some View {
-        let progress = state.engine.progress(at: state.now)
+        let progress = previewCue == nil ? state.engine.progress(at: state.now) : 0
         let shape = RoundedRectangle(cornerRadius: 21)
-        return GlassClockFace(time: state.timeText, dark: dark, highContrast: contrast == .increased)
-            .frame(width: 197, height: 74)
+        let cue = phaseCue
+        let time = cue?.previewTime ?? state.timeText
+        return VStack(spacing: 5) {
+            GlassClockFace(time: time, dark: dark, highContrast: contrast == .increased)
+                .frame(width: 197, height: cue == nil ? 74 : 65)
+            if let cue {
+                Text(cue.title.uppercased())
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(1.6)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
+        }
             .frame(maxWidth: .infinity)
             .frame(height: 106)
             .background {
@@ -158,7 +188,8 @@ struct TimerView: View {
                 .clipShape(shape)
             }
             .glassEffect(.regular, in: shape)
-            .accessibilityRepresentation { Text("\(phase.title), \(state.timeText)") }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: cue)
+            .accessibilityRepresentation { Text("\(cue?.title ?? phase.title), \(time)") }
     }
 
     private var illuminatedTime: some View {
@@ -170,13 +201,13 @@ struct TimerView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 9) {
             HStack(spacing: 2) {
                 iconButton("arrow.counterclockwise", label: "Reset", width: 37, height: 33, action: state.reset)
                     .disabled(status == .ready)
 
                 Button(action: state.toggle) {
-                    Image(systemName: status == .running ? "pause.fill" : "play.fill")
+                    Image(systemName: (previewCue?.isRunning ?? (status == .running)) ? "pause.fill" : "play.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(dark ? .black : .white)
                         .contentTransition(.symbolEffect(.replace))
@@ -194,12 +225,15 @@ struct TimerView: View {
 
                 iconButton("forward.end", label: "Skip", width: 37, height: 33, action: state.skip)
             }
+            .disabled(previewCue != nil)
             .padding(3)
             .glassEffect(.regular, in: .capsule)
 
             Spacer(minLength: 0)
-            cycleProgress
-            Spacer(minLength: 0)
+            if state.dailyGoalSessions > 0 {
+                DailyGoalProgress(state: state)
+                Spacer(minLength: 0)
+            }
             iconButton("power", label: "Quit Interphase", width: 28, height: 33, action: quit)
                 .foregroundStyle(.primary.opacity(isPointerOverQuit || contrast == .increased ? 1 : 0.65))
                 .onHover { isPointerOverQuit = $0 }
@@ -207,25 +241,9 @@ struct TimerView: View {
         }
     }
 
-    private var cycleProgress: some View {
-        let complete = state.engine.cycleFocusCount
-        let cycle = TimerEngine.focusSessionsPerCycle
-        let filled = phase == .longBreak && complete > 0 && complete.isMultiple(of: cycle)
-            ? cycle : complete % cycle
-        return HStack(spacing: 4) {
-            ForEach(0..<cycle, id: \.self) { index in
-                Capsule()
-                    .fill(.primary.opacity(index < filled ? 0.78 : 0.16))
-                    .frame(width: 9, height: 3)
-            }
-        }
-        .help("\(filled) of \(cycle) focus sessions this cycle")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(filled) of \(cycle) focus sessions this cycle")
-    }
-
     private var primaryAction: String {
-        switch status {
+        let displayedStatus = previewCue.map { $0.isRunning ? TimerStatus.running : .ready } ?? status
+        return switch displayedStatus {
         case .ready: "Start"
         case .running: "Pause"
         case .paused: "Resume"
@@ -245,6 +263,57 @@ struct TimerView: View {
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+private struct DailyGoalProgress: View {
+    let state: InterphaseState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let day = Calendar.current.dateInterval(of: .day, for: context.date)
+            let completed = state.engine.history.count { session in
+                guard let day else { return false }
+                return session.finishedAt >= day.start && session.finishedAt < day.end
+            }
+            let target = state.dailyGoalSessions
+            let description = "\(completed) of \(target) focus sessions today"
+            marks(target: target, completed: completed)
+                .help(description)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Daily focus goal")
+                .accessibilityValue(description)
+        }
+    }
+
+    private func marks(target: Int, completed: Int) -> some View {
+        let firstRow = target > 12 ? (target + 1) / 2 : target
+        let density = min(max(target, 1), 12)
+        let width = min(11.0, (76.0 - CGFloat(density - 1) * 2.5) / CGFloat(density))
+        return VStack(spacing: 4) {
+            row(0..<firstRow, completed: completed, width: width)
+            if firstRow < target {
+                row(firstRow..<target, completed: completed, width: width)
+            }
+        }
+        .frame(width: 76, height: 28)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: target)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: completed)
+    }
+
+    private func row(_ range: Range<Int>, completed: Int, width: CGFloat) -> some View {
+        HStack(spacing: 2.5) {
+            ForEach(range, id: \.self) { index in
+                Capsule()
+                    .fill(.primary.opacity(index < completed ? 0.9 : 0))
+                    .overlay {
+                        Capsule().strokeBorder(.primary.opacity(contrast == .increased ? 0.65 : 0.34), lineWidth: 0.75)
+                    }
+                    .frame(width: width, height: 4)
+            }
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+import AppKit
 import InterphaseCore
 import KeyboardShortcuts
 import SwiftUI
@@ -43,11 +44,11 @@ struct SettingsView: View {
     private var timerSettings: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                duration("Focus", value: setting(\.focusMinutes))
+                DurationEditor(title: "Focus", minutes: setting(\.focusMinutes))
                 Divider().frame(height: 75)
-                duration("Short break", value: setting(\.shortBreakMinutes))
+                DurationEditor(title: "Short break", minutes: setting(\.shortBreakMinutes))
                 Divider().frame(height: 75)
-                duration("Long break", value: setting(\.longBreakMinutes))
+                DurationEditor(title: "Long break", minutes: setting(\.longBreakMinutes))
             }
             .padding(.bottom, 19)
 
@@ -58,6 +59,20 @@ struct SettingsView: View {
             Divider()
 
             preference("Menu bar countdown", isOn: $state.showCountdown)
+
+            Divider()
+
+            row("Glass clarity", height: 42) {
+                Slider(value: $state.timerGlassClarity, in: 0...1, step: 0.25) {
+                    Text("Glass clarity")
+                } tick: { SliderTick($0) }
+                .labelsHidden()
+                .controlSize(.small)
+                .tint(.gray)
+                .frame(width: 142)
+                .help("Adjust how much of the background shows through the timer")
+                .accessibilityValue(state.timerGlassClarity.formatted(.percent.precision(.fractionLength(0))))
+            }
         }
     }
 
@@ -80,69 +95,18 @@ struct SettingsView: View {
     }
 
     private var betaSettings: some View {
-        VStack(spacing: 0) {
+        let goal = state.dailyGoalSessions
+        let goalLabel = goal == 0 ? "Off" : "\(goal.formatted()) \(goal == 1 ? "session" : "sessions")"
+        return VStack(spacing: 0) {
             row("Daily focus goal", height: 42) {
-                Stepper(
-                    "\(state.dailyGoalSessions) \(state.dailyGoalSessions == 1 ? "session" : "sessions")",
-                    value: $state.dailyGoalSessions, in: 1...24
-                )
-                .accessibilityLabel("Daily focus goal")
+                Stepper(goalLabel, value: $state.dailyGoalSessions, in: InterphaseState.dailyGoalRange)
+                    .accessibilityLabel("Daily focus goal")
+                    .accessibilityValue(goalLabel)
             }
             Divider()
             preference("Confetti on goal completion", isOn: $state.goalConfetti)
+                .disabled(state.dailyGoalSessions == 0)
         }
-    }
-
-    private func duration(_ title: String, value: Binding<Int>) -> some View {
-        let minutes = value.wrappedValue
-        return VStack(spacing: 6) {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-            Text(minutes, format: .number.precision(.integerLength(2...)))
-                .font(.system(size: 43, weight: .light))
-                .monospacedDigit()
-                .tracking(-1.5)
-                .accessibilityLabel("\(minutes) minutes")
-
-            HStack(spacing: 5) {
-                adjustment(
-                    "minus", label: "Decrease \(title.lowercased()) duration",
-                    disabled: minutes <= TimerSettings.minuteRange.lowerBound
-                ) { value.wrappedValue -= 1 }
-
-                Text("min")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-
-                adjustment(
-                    "plus", label: "Increase \(title.lowercased()) duration",
-                    disabled: minutes >= TimerSettings.minuteRange.upperBound
-                ) { value.wrappedValue += 1 }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-    }
-
-    private func adjustment(
-        _ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .foregroundStyle(.secondary)
-        .disabled(disabled)
-        .help(label)
-        .accessibilityLabel(label)
     }
 
     private func preference(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -206,5 +170,107 @@ struct SettingsView: View {
             get: { state.engine.settings[keyPath: keyPath] },
             set: { state.changeSettings(keyPath, to: $0) }
         )
+    }
+}
+
+private struct DurationEditor: View {
+    let title: String
+    @Binding var minutes: Int
+    @Environment(\.appearsActive) private var appearsActive
+    @State private var draft: String?
+    @FocusState private var isEditing: Bool
+
+    private var validDraft: Int? {
+        guard let digits = draft?.trimmingCharacters(in: .whitespacesAndNewlines), !digits.isEmpty,
+              digits.unicodeScalars.allSatisfy(CharacterSet.decimalDigits.contains),
+              let value = try? Int(digits, format: .number, lenient: false),
+              TimerSettings.minuteRange.contains(value) else { return nil }
+        return value
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            TextField("\(title) minutes", text: Binding(
+                get: { draft ?? minutes.formatted(.number.precision(.integerLength(2...))) },
+                set: { draft = $0 }
+            ))
+            .textFieldStyle(.plain)
+            .font(.system(size: 43, weight: .light))
+            .monospacedDigit()
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 3)
+            .frame(width: 100, height: 52)
+            .background(.primary.opacity(isEditing ? 0.07 : 0), in: .rect(cornerRadius: 8))
+            .focused($isEditing)
+            .help("Enter \(title.lowercased()) minutes (1–120)")
+            .onSubmit {
+                commit()
+                isEditing = false
+            }
+            .onChange(of: isEditing) { _, focused in
+                if focused {
+                    DispatchQueue.main.async {
+                        if isEditing, let editor = NSApp.keyWindow?.firstResponder as? NSTextView,
+                           editor.isFieldEditor {
+                            editor.selectAll(nil)
+                        }
+                    }
+                } else {
+                    commit()
+                }
+            }
+            .onExitCommand {
+                draft = nil
+                isEditing = false
+            }
+            .onChange(of: appearsActive) { _, active in
+                if !active, isEditing {
+                    commit()
+                    isEditing = false
+                }
+            }
+            .onDisappear(perform: commit)
+
+            HStack(spacing: 5) {
+                adjustment("minus", label: "Decrease \(title.lowercased()) duration", by: -1)
+                Text("min")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                adjustment("plus", label: "Increase \(title.lowercased()) duration", by: 1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    private func commit() {
+        if let validDraft, validDraft != minutes { minutes = validDraft }
+        draft = nil
+    }
+
+    private func adjustment(_ symbol: String, label: String, by amount: Int) -> some View {
+        Button {
+            let adjusted = (validDraft ?? minutes) + amount
+            draft = nil
+            isEditing = false
+            if TimerSettings.minuteRange.contains(adjusted) { minutes = adjusted }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .disabled(!TimerSettings.minuteRange.contains((validDraft ?? minutes) + amount))
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
