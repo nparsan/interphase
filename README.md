@@ -1,11 +1,24 @@
-# Interphase
+<p align="center">
+  <img src="docs/screenshots/app-icon.png" width="88" alt="Interphase app icon showing chromatids separating during anaphase">
+</p>
 
-[![Download Interphase](docs/badges/version.svg)](https://github.com/nparsan/interphase/releases/latest)
-[![macOS 26+ on Apple Silicon](docs/badges/macos.svg)](#run-locally)
-[![macOS CI](https://github.com/nparsan/interphase/actions/workflows/macos.yml/badge.svg?branch=main&event=push)](https://github.com/nparsan/interphase/actions/workflows/macos.yml)
-[![MIT License](docs/badges/license.svg)](LICENSE)
+<h1 align="center">Interphase</h1>
 
-A quiet Pomodoro timer for your Mac. It lives in the menu bar and keeps your focus history on this Mac.
+<p align="center">A quiet Pomodoro timer for your Mac.</p>
+
+<p align="center">
+  <a href="https://github.com/nparsan/interphase/releases/latest"><img src="docs/badges/version.svg" width="185" alt="Download Interphase for Apple Silicon"></a>
+</p>
+
+<p align="center">
+  <a href="#run-locally"><img src="docs/badges/macos.svg" alt="macOS 26+ on Apple Silicon"></a>
+  <a href="https://github.com/nparsan/interphase/actions/workflows/macos.yml"><img src="https://github.com/nparsan/interphase/actions/workflows/macos.yml/badge.svg?branch=main&amp;event=push" alt="macOS CI"></a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT License"></a>
+</p>
+
+Interphase takes its name from the cell cycle. The app icon depicts anaphase, and the chromosomes in the menu bar line up and pull apart as your timer runs.
+
+Focus history stays on this Mac.
 
 - **Timer** — 25-minute focus sessions and 5- or 15-minute breaks by default. Change durations, sounds, and global shortcuts in Settings.
 - **Menu bar** — click the icon to open the timer. Drag the grip to detach it, then drop it near the icon to dock it again.
