@@ -4,29 +4,31 @@
 
 <h1 align="center">Interphase</h1>
 
-<p align="center">A quiet Pomodoro timer for your Mac.</p>
+<p align="center">A Pomodoro timer for the Mac menu bar, inspired by cells in mitosis.</p>
 
 <p align="center">
   <a href="https://github.com/nparsan/interphase/releases/latest"><img src="docs/badges/version.svg" width="185" alt="Download Interphase for Apple Silicon"></a>
 </p>
 
 <p align="center">
-  <a href="#run-locally"><img src="docs/badges/macos.svg" alt="macOS 26+ on Apple Silicon"></a>
+  <a href="#install"><img src="docs/badges/macos.svg" alt="macOS 26+ on Apple Silicon"></a>
   <a href="https://github.com/nparsan/interphase/actions/workflows/macos.yml"><img src="https://github.com/nparsan/interphase/actions/workflows/macos.yml/badge.svg?branch=main&amp;event=push" alt="macOS CI"></a>
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT License"></a>
 </p>
-
-Interphase is when a cell grows and copies its DNA. The app icon shows a later step in cell division, when matching chromosome copies move apart. In the menu bar, the wider the gap, the closer you are to the end of an interval.
 
 <p align="center">
   <img src="docs/screenshots/menu-bar-progress.svg" width="480" alt="Three enlarged views of the menu bar icon. The chromosomes start together at 25:00, separate at 12:30, and reach opposite sides by 00:01.">
 </p>
 
-- **Timer** — 25-minute focus sessions and 5- or 15-minute breaks by default. A brief visual cue marks each transition. Adjust durations, glass clarity, sounds, and shortcuts in Settings.
-- **Menu bar** — click the icon to open the timer. Drag the grip to detach it, then drop it near the icon to dock it again.
-- **Activity** — track a daily goal, see a year of focus time, correct a day’s sessions, and import or export CSV. Focus history stays on this Mac.
+## How it works
 
-Set your daily target and turn goal confetti on or off under **Settings → Beta**.
+- click the menu bar icon to open the timer
+- focus for 25 minutes, break for 5, and take 15 after every fourth session
+- the chromosomes in the icon pull apart as the timer runs down, and a sound plays when it ends
+- drag the timer by its grip to keep it on screen; drop it near the icon to dock it
+- Activity shows a year of focus time; history stays on your Mac and exports to CSV
+- set a daily goal, with or without confetti, in **Settings → Beta**
+- durations, sounds and shortcuts are in Settings
 
 <p>
   <img src="docs/screenshots/timer.png" width="330" alt="Interphase’s frameless timer with a segmented countdown and playback controls">
@@ -35,17 +37,19 @@ Set your daily target and turn goal confetti on or off under **Settings → Beta
 
 <img src="docs/screenshots/activity.png" width="750" alt="Activity showing the calendar of focus sessions and totals for the selected day">
 
-## Run locally
+## Install
 
-Requires Apple Silicon and macOS 26 or later. Building from source requires Xcode with Swift 6.2 or later.
+Download the DMG from the [latest release](https://github.com/nparsan/interphase/releases/latest). Requires macOS 26 and Apple Silicon.
+
+## Build
+
+Needs Xcode with Swift 6.2 or later.
 
 ```sh
-./script/build_and_run.sh
+./script/build_and_run.sh          # builds dist/Interphase.app and opens it
 ./script/build_and_run.sh --test
 ```
 
-The build creates `dist/Interphase.app`. Open it and click the chromosome icon in the menu bar.
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Releasing](RELEASING.md)
 
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Release packaging](RELEASING.md) · [GitHub releases](https://github.com/nparsan/interphase/releases)
-
-Global shortcut recording uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
+Shortcut recording uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
