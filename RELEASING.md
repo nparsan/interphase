@@ -8,10 +8,8 @@
 
 Build from the draft’s target commit with `INTERPHASE_CONFIGURATION=release`. Sign `Interphase.app` with your Developer ID Application certificate using `codesign --options runtime --timestamp`.
 
+Archive the signed app with `ditto -c -k --keepParent <app> <zip>`. Submit the ZIP with `xcrun notarytool submit <zip> --keychain-profile Interphase --wait`. Once Apple accepts it, run `xcrun stapler staple <app>` and `xcrun stapler validate <app>`.
+
 Place the app and an `Applications` symlink to `/Applications` in a staging folder. Use `hdiutil create -format UDZO -volname Interphase -srcfolder <folder>` to create `Interphase-<VERSION>-arm64.dmg`, then sign the image with the same certificate and a secure timestamp.
 
 Submit the image with `xcrun notarytool submit <dmg> --keychain-profile Interphase --wait`. Once Apple accepts it, staple and validate the ticket on the image. Verify the contents from a read-only mount and attach the DMG and its SHA-256 checksum to the draft.
-
-## Public launch
-
-After the repository goes public, import [the main ruleset](.github/main-ruleset.json) under **Settings → Rules → Rulesets**. It requires the macOS check and code-owner approval for squash merges. `@nparsan` has a pull-request-only bypass for maintainer-authored changes.

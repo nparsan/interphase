@@ -46,6 +46,6 @@ Requires Apple Silicon and macOS 26 or later. Building from source requires Xcod
 
 The build creates `dist/Interphase.app`. Open it and click the chromosome icon in the menu bar.
 
-[Changelog](CHANGELOG.md) · [Release packaging](RELEASING.md) · [GitHub releases](https://github.com/nparsan/interphase/releases)
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Release packaging](RELEASING.md) · [GitHub releases](https://github.com/nparsan/interphase/releases)
 
 Global shortcut recording uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
