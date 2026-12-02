@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="interphase-icon-title">
+  <title id="interphase-icon-title">Chromatids separating toward opposite ends of a cell</title>
+  <defs>
+    <path id="interphase-upper" d="M27.9 17.2C29.1 17 29.6 18 28.7 18.9C27.7 19.9 24 21.1 23.8 22.2C23.7 23.1 25.4 24.3 26.3 25.6C27.1 26.9 25.9 27.5 24.9 26.9C23.6 26.2 20.5 24 20.6 22.3C20.8 20.4 25.6 17.7 27.9 17.2Z"/>
+    <path id="interphase-middle" d="M26.4 28.2C27.4 27.9 28.2 28.9 27.5 29.9C26.5 31.2 23 31.5 22.5 32.8C22.1 33.8 25 35.1 25.6 36.4C26 37.4 25.3 38.2 24.1 37.7C22.2 37 19.1 34.8 19.4 32.9C19.7 30.6 24.2 28.9 26.4 28.2Z"/>
+    <path id="interphase-lower" d="M28.2 38.8C29.3 38.7 29.7 39.8 28.7 40.5C27.6 41.4 24.8 41.7 24.5 42.8C24.3 43.6 26.4 44.7 27 45.8C27.6 46.9 26.5 47.5 25.4 46.9C23.9 46.1 21.5 44.7 21.5 42.9C21.5 40.8 25.7 39.2 28.2 38.8Z"/>
+  </defs>
+  <rect x="5" y="5" width="54" height="54" rx="12.5" fill="#252526"/>
+  <path d="M52.4 31.9C52.7 43.2 42.8 51.1 31.8 51.3C20.2 51.5 11 43.7 11.3 32.6C11.5 21.5 20.9 12.6 32.1 12.8C43.6 12.9 52.3 20.9 52.4 31.9Z" fill="#2E2D2D" stroke="#6E6A65" stroke-width=".7"/>
+  <g fill="#EEE8DB">
+    <use href="#interphase-upper"/>
+    <use href="#interphase-middle"/>
+    <use href="#interphase-lower"/>
+    <g transform="translate(64 0) scale(-1 1)">
+      <use href="#interphase-upper" transform="translate(.4 .4)"/>
+      <use href="#interphase-middle" transform="translate(-.25 .15)"/>
+      <use href="#interphase-lower" transform="translate(.25 -.2)"/>
+    </g>
+  </g>
+</svg>

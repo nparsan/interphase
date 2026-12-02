@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Show chromosomes aligning and separating in the menu bar as the timer progresses.
+- Add a hand-drawn anaphase app icon.
+
 ## 0.1.3
 
 - Bound and validate CSV imports before updating history.
