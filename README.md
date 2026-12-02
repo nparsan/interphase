@@ -26,7 +26,8 @@
 - focus for 25 minutes, break for 5, and take 15 after every fourth session
 - the chromosomes in the icon pull apart as the timer runs down, and a sound plays when it ends
 - drag the timer by its grip to keep it on screen; drop it near the icon to dock it
-- Activity shows a year of focus time and a daily goal; history stays on your Mac and exports to CSV
+- Activity shows a year of focus time; history stays on your Mac and exports to CSV
+- set a daily goal, with or without confetti, in **Settings → Beta**
 - durations, sounds and shortcuts are in Settings
 
 <p>
