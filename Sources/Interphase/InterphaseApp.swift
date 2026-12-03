@@ -27,7 +27,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(statusItemPressed)
-            button.sendAction(on: .leftMouseUp)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             timerPanel = TimerPanel(statusButton: button, glassClarity: state.timerGlassClarity) { placement in
                 TimerView(
                     state: state,
@@ -72,6 +72,11 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
     @objc private func statusItemPressed(_ sender: NSStatusBarButton) {
         guard let timerPanel else { return }
         timerPanel.rememberMenuBarAnchor()
+        if let event = NSApp.currentEvent,
+           event.type == .rightMouseUp || (event.type == .leftMouseUp && event.modifierFlags.contains(.control)) {
+            showQuickActions(from: sender)
+            return
+        }
         let shouldDismiss = timerPanel.isDocked && timerPanel.isVisible && !timerPanel.isShowingPassivePhaseCue
         // Present after AppKit finishes dispatching the status bar button's click.
         DispatchQueue.main.async { [weak self] in
@@ -81,6 +86,31 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
                 self?.showTimer()
             }
         }
+    }
+
+    private func showQuickActions(from button: NSStatusBarButton) {
+        let status = state.engine.status
+        let timerAction = switch status {
+        case .ready: "Start"
+        case .running: "Pause"
+        case .paused: "Resume"
+        }
+        let menu = NSMenu()
+        let toggle = menu.addItem(withTitle: timerAction, action: #selector(toggleFromMenu(_:)), keyEquivalent: "")
+        toggle.target = self
+        toggle.representedObject = status
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Activity", action: #selector(showActivity), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Interphase", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
+        let bottom = button.isFlipped ? button.bounds.maxY : button.bounds.minY
+        menu.popUp(positioning: nil, at: NSPoint(x: button.bounds.minX, y: bottom), in: button)
+    }
+
+    @objc private func toggleFromMenu(_ sender: NSMenuItem) {
+        guard let status = sender.representedObject as? TimerStatus, status == state.engine.status else { return }
+        state.toggle()
     }
 
     private func showTimer() {
@@ -136,7 +166,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         button.setAccessibilityLabel(description)
     }
 
-    private func showActivity() {
+    @objc private func showActivity() {
         timerPanel?.dismissIfDocked()
         if activityWindow == nil {
             activityWindow = makeWindow(
@@ -227,7 +257,7 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         alert.beginSheetModal(for: window)
     }
 
-    private func showSettings() {
+    @objc private func showSettings() {
         timerPanel?.dismissIfDocked()
         if settingsWindow == nil {
             settingsWindow = makeWindow(
@@ -248,10 +278,11 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
     ) -> NSWindow {
         var style: NSWindow.StyleMask = [.titled, .closable]
         if minimum != nil { style.formUnion([.miniaturizable, .resizable]) }
-        let window = NSWindow(
+        let window = UtilityWindow(
             contentRect: NSRect(origin: .zero, size: size), styleMask: style,
             backing: .buffered, defer: false
         )
+        window.openSettings = { [weak self] in self?.showSettings() }
         window.title = title
         window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.moveToActiveSpace)
@@ -270,6 +301,24 @@ final class InterphaseDelegate: NSObject, NSApplicationDelegate {
         // Select the requested window before activation can restore a window in another Space.
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+}
+
+private final class UtilityWindow: NSWindow {
+    var openSettings: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard isKeyWindow, attachedSheet == nil, modifiers == .command else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "w": performClose(nil)
+        case ",": openSettings?()
+        case "q": NSApp.terminate(nil)
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
     }
 }
 

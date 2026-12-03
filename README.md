@@ -23,6 +23,7 @@
 ## How it works
 
 - click the menu bar icon to open the timer
+- right-click the icon for timer controls, Activity, Settings, and Quit
 - focus for 25 minutes, break for 5, and take 15 after every fourth session
 - the chromosomes in the icon pull apart as the timer runs down, and a sound plays when it ends
 - drag the timer by its grip to keep it on screen; drop it near the icon to dock it

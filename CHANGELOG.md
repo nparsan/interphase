@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Right-click the menu bar icon to start, pause, or resume the timer, open Activity or Settings, or quit.
+- Use ⌘W to close Settings or Activity, ⌘, to open Settings, and ⌘Q to quit Interphase.
+
 ## 0.1.6
 
 - Open Settings and Activity on the current macOS Space.
